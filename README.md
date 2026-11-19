@@ -74,6 +74,13 @@ strategy.
 
 ![Pilot copilot chat](docs/screenshots/pilot.png)
 
+**7 · Autofill.** The [Chrome extension](extension/README.md) fills
+application forms from the base résumé, using the tailored résumé and
+cover letter when a job has been handed off from the workspace. Pictured
+on a sample form with a demo profile.
+
+![Chrome extension autofilling a sample application form](docs/screenshots/extension-autofill.png)
+
 ## Stack
 
 | Layer | Tech |
