@@ -60,6 +60,49 @@ made for the picture rather than a real ATS page. The file input and the
 Resume file uploads can't be automated by extensions — use **PRINT / PDF**
 in the workspace to save the tailored resume and attach it manually.
 
+## Message flow
+
+How the app, the popup, the background worker and the content script talk
+to each other in the three flows above: syncing the profile, a tailored
+handoff from the workspace, and saving a job.
+
+```mermaid
+sequenceDiagram
+  participant W as Tailoring workspace<br/>(app page)
+  participant S as JobPilot app<br/>(Next.js + Postgres)
+  participant P as Popup
+  participant B as Background worker
+  participant C as content.js<br/>(apply page)
+
+  Note over S,P: Profile sync: first popup open, or Re-sync profile
+  P->>S: GET /api/extension/profile
+  S-->>P: name, email, phone, links,<br/>location, desired role, summary
+  P->>P: save to chrome.storage.local
+
+  Note over W,C: APPLY WITH TAILORED RÉSUMÉ
+  W->>C: window.open(job URL)
+  W->>S: handoffToExtension(drafts)
+  S->>S: save edited drafts as new versions,<br/>set activeApplicationId + activeHandoffAt
+  C->>C: scan the page, show the floating<br/>button once 3+ fields match
+  C->>B: GET_ACTIVE (for the button label,<br/>and again on click)
+  B->>S: GET /api/extension/active
+  S-->>B: latest tailored résumé + cover letter,<br/>or null after 12 hours
+  B-->>C: active handoff
+  C->>C: on click: fill empty fields from the stored<br/>profile, tailored text in cover letter<br/>and résumé boxes
+
+  Note over S,C: Save this job to JobPilot
+  P->>C: EXTRACT_JOB
+  C-->>P: title, company, description, URL<br/>(JSON-LD first, then meta tags)
+  P->>S: POST /api/extension/capture
+  S-->>P: jobId (deduped by URL)
+```
+
+The popup's **Autofill this page** button skips the background worker: it
+fetches `/api/extension/active` itself, merges the tailored text into the
+stored profile and sends the content script a `FILL` message. On pages
+outside the known ATS list, the popup injects `content.js` the first time
+it needs it.
+
 ## Pointing at production
 
 Update `APP_URL` in `popup.js` and `background.js`, and the

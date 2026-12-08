@@ -190,8 +190,9 @@ flowchart LR
 Pages call server actions, which read and write Postgres through Drizzle.
 Job searches fan out to the boards in `src/lib/jobs.ts`; fit analysis,
 tailoring and Pilot go through `src/lib/cursor-ai.ts`. The Chrome extension
-talks to the local app at `localhost:3000` through `/api/extension/*`, and
-the PDF route opens the document preview page in headless Chromium and
+talks to the local app at `localhost:3000` through `/api/extension/*`
+(step by step in the [extension README](extension/README.md#message-flow)),
+and the PDF route opens the document preview page in headless Chromium and
 prints it.
 
 ## How matching works
