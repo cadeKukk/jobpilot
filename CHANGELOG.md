@@ -4,11 +4,18 @@ All notable changes to JobPilot are documented here.
 
 ## Unreleased
 
+### Fixed — Production sync stopping on a posting both sides have
+
+- `scripts/sync-to-prod.mjs` failed with a foreign key error when local and
+  production had each fetched the same posting, since its `id` differs. It
+  now matches postings by source and external id and links the application to
+  the production row.
+
 ### Docs — Data model and what the production sync skips
 
 - README adds a diagram of the eight tables and how they relate.
 - The deploy section now says what re-running `scripts/sync-to-prod.mjs`
-  leaves out (edits to existing rows) and when it stops with an error.
+  leaves out (edits to existing rows).
 - "How matching works" notes that a new base résumé doesn't re-score jobs
   already analyzed.
 
