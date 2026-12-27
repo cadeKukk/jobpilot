@@ -168,9 +168,8 @@ changes rows already there. On a re-run:
 - Adding a new base résumé locally leaves two rows marked as the base résumé
   on the live site, and either one may be used. Clear `is_master` on the old
   one there.
-- It stops with a foreign key error at `applications` if both databases
-  fetched the same posting separately and you have a local application for it,
-  because the posting has a different `id` in each.
+- If both databases fetched the same posting separately, a local application
+  for it is linked to the live copy of the posting.
 
 ## How it fits together
 
