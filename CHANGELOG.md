@@ -4,6 +4,14 @@ All notable changes to JobPilot are documented here.
 
 ## Unreleased
 
+### Docs — Data model and what the production sync skips
+
+- README adds a diagram of the eight tables and how they relate.
+- The deploy section now says what re-running `scripts/sync-to-prod.mjs`
+  leaves out (edits to existing rows) and when it stops with an error.
+- "How matching works" notes that a new base résumé doesn't re-score jobs
+  already analyzed.
+
 ### Docs — Setup order, architecture diagram, full env and scripts list
 
 - Getting started now runs `npm run db:push` from a second terminal while

@@ -157,7 +157,20 @@ full Puppeteer for `puppeteer-core` + `@sparticuz/chromium-min` on Vercel
 (downloads a Chromium pack to `/tmp` on cold start). Because the app has
 no login, `SITE_PASSWORD` gates the whole site behind a shareable
 `/?key=...` link — without it, anyone with the URL can run AI actions on
-your Cursor key. Re-run `sync-to-prod.mjs` any time to push local data live.
+your Cursor key.
+
+`sync-to-prod.mjs` copies rows the live database doesn't have yet and never
+changes rows already there. On a re-run:
+
+- New applications, notes, contacts and document versions go up. Edits to
+  existing rows don't: a status change, a new fit score or new search phrases
+  stay local, though the status change still shows in the live activity log.
+- Adding a new base résumé locally leaves two rows marked as the base résumé
+  on the live site, and either one may be used. Clear `is_master` on the old
+  one there.
+- It stops with a foreign key error at `applications` if both databases
+  fetched the same posting separately and you have a local application for it,
+  because the posting has a different `id` in each.
 
 ## How it fits together
 
@@ -195,6 +208,75 @@ talks to the local app at `localhost:3000` through `/api/extension/*`
 and the PDF route opens the document preview page in headless Chromium and
 prints it.
 
+## Data model
+
+Eight tables, defined in `src/db/schema.ts`. The diagram shows the keys and
+the columns that carry the workflow, not every column.
+
+```mermaid
+erDiagram
+  users ||--o{ resumes : has
+  users ||--o| user_preferences : has
+  users ||--o{ applications : tracks
+  jobs |o--o{ applications : "source posting"
+  applications ||--o{ application_events : logs
+  applications ||--o{ contacts : has
+  applications ||--o{ generated_documents : versions
+
+  users {
+    text id PK "always owner"
+  }
+  resumes {
+    uuid id PK
+    text user_id FK
+    text content
+    boolean is_master "the base resume"
+  }
+  user_preferences {
+    text user_id PK, FK
+    jsonb search_queries
+    text active_application_id "extension handoff"
+    timestamptz jobs_refreshed_at "feed cache"
+  }
+  jobs {
+    uuid id PK
+    text source UK "unique with external_id"
+    text external_id UK
+    integer fit_score
+    timestamptz fit_analyzed_at
+  }
+  applications {
+    uuid id PK
+    text user_id FK
+    uuid job_id FK "null if added by hand"
+    enum status
+    text job_description
+  }
+  application_events {
+    uuid id PK
+    uuid application_id FK
+    text type "created, status_change, note"
+  }
+  contacts {
+    uuid id PK
+    uuid application_id FK
+    text name
+  }
+  generated_documents {
+    uuid id PK
+    uuid application_id FK
+    text kind "resume, cover_letter"
+    text content
+    text model "manual for hand edits"
+  }
+```
+
+- An application copies the posting's title, company, link and description
+  when it's created, so it still reads correctly if the job row goes away.
+- Each generated draft, revision and saved edit is a new
+  `generated_documents` row. The newest of each kind is the current one.
+- Deleting an application deletes its events, contacts and documents.
+
 ## How matching works
 
 1. **Retrieval** — each search phrase (Profile page, one per line) is run
@@ -204,7 +286,9 @@ prints it.
 3. **Analysis** — "Run fit analysis" sends the best unanalyzed candidates to
    Fable 5 in batches of 5. Scores are absolute (85+ apply now, <40 skip),
    judged on seniority, hard requirements, and transferable strengths —
-   results are cached on the job row forever.
+   results are cached on the job row forever. Changing your base résumé
+   doesn't re-score jobs already analyzed; to score one again, set its
+   `fit_analyzed_at` to null (`npm run db:studio`).
 
 ## Scripts
 
